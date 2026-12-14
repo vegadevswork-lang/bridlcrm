@@ -22,7 +22,7 @@ export function createDb(connectionString: string, max = 20): DB {
     ...pgClientConfig(connectionString),
     max,
     idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 15_000,
     statement_timeout: 15_000,
     application_name: 'bridl360-crm-api',
   });
