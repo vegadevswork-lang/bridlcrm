@@ -1,5 +1,5 @@
-# Render Blueprint: Bridl360 CRM API with Postgres and Redis.
-# The CRM frontend runs on Vercel (bridl360-crm-demo/vercel.json).
+# Render Blueprint (Free tier compatible): Bridl360 CRM API with Postgres.
+# You can also create these two services manually in the Render dashboard.
 
 services:
   - type: web
@@ -7,10 +7,9 @@ services:
     runtime: node
     rootDir: bridl360-crm-api
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: npm ci --include=dev && npm run build
-    preDeployCommand: node dist/src/db/migrate.js
-    startCommand: npm start
+    startCommand: npm run start:prod
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -23,31 +22,19 @@ services:
           property: connectionString
       - key: DATABASE_POOL_MAX
         value: "10"
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: bridl360-redis
-          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: WEBSITE_FORM_KEY
         generateValue: true
       - key: TRUST_PROXY
-        value: "2"
+        value: "1"
       - key: CORS_ORIGINS
         value: https://bridl.vercel.app
-
-  - type: keyvalue
-    name: bridl360-redis
-    region: singapore
-    plan: free
-    maxmemoryPolicy: noeviction
-    ipAllowList: []
 
 databases:
   - name: bridl360-db
     region: singapore
-    plan: basic-256mb
+    plan: free
     databaseName: bridl360
     user: bridl360
     postgresMajorVersion: "17"

@@ -1,7 +1,6 @@
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import type { Redis } from 'ioredis';
 import { hashPassword } from '../src/auth/password.js';
-import { REDIS } from '../src/common/tokens.js';
+import { RateLimiter } from '../src/common/rate-limit.js';
 import { KYSELY, type DB } from '../src/db/db.js';
 import { createApp } from '../src/main.js';
 
@@ -17,7 +16,7 @@ export async function boot(): Promise<Ctx> {
   const app = await createApp();
   await app.init();
   const db = app.get<DB>(KYSELY);
-  await (app.get(REDIS) as Redis).flushdb();
+  app.get(RateLimiter).clear();
 
   await db.deleteFrom('lead_notes').execute();
   await db.deleteFrom('lead_history').execute();

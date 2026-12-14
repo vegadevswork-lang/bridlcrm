@@ -7,44 +7,65 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Redis } from 'ioredis';
-import { REDIS } from './tokens.js';
 import type { RequestWithUser } from './request.js';
 
-/** Fixed-window counter in Redis, shared by every API instance. */
+interface Bucket {
+  count: number;
+  expiresAt: number;
+}
+
+/** Fixed-window in-memory counter (single-instance Node server). */
 @Injectable()
 export class RateLimiter {
-  constructor(@Inject(REDIS) private readonly redis: Redis) {}
+  private readonly buckets = new Map<string, Bucket>();
 
-  /** Counts one hit; returns how many seconds to wait if the limit is exceeded, else 0. */
+  private prune(now: number) {
+    if (this.buckets.size < 2_000) return;
+    for (const [k, b] of this.buckets) {
+      if (b.expiresAt <= now) this.buckets.delete(k);
+    }
+  }
+
+  /** Counts one hit; returns seconds to wait if the limit is exceeded, else 0. */
   async hit(key: string, limit: number, windowSec: number): Promise<number> {
-    const k = `rl:${key}`;
-    const [[, count], [, ttl]] = (await this.redis
-      .multi()
-      .incr(k)
-      .expire(k, windowSec, 'NX')
-      .ttl(k)
-      .exec()) as [[null, number], [null, number], [null, number]];
-    if (count > limit) return ttl > 0 ? ttl : windowSec;
+    const now = Date.now();
+    this.prune(now);
+    const existing = this.buckets.get(key);
+    if (!existing || existing.expiresAt <= now) {
+      const expiresAt = now + windowSec * 1000;
+      this.buckets.set(key, { count: 1, expiresAt });
+      return 1 > limit ? windowSec : 0;
+    }
+    existing.count += 1;
+    if (existing.count > limit) {
+      return Math.max(1, Math.ceil((existing.expiresAt - now) / 1000));
+    }
     return 0;
   }
 
   /** Returns seconds left if the key is already over the limit, without counting a hit. */
   async peek(key: string, limit: number): Promise<number> {
-    const k = `rl:${key}`;
-    const [[, count], [, ttl]] = (await this.redis.multi().get(k).ttl(k).exec()) as [[null, string | null], [null, number]];
-    return Number(count ?? 0) >= limit && ttl > 0 ? ttl : 0;
+    const now = Date.now();
+    const b = this.buckets.get(key);
+    if (!b || b.expiresAt <= now) {
+      if (b) this.buckets.delete(key);
+      return 0;
+    }
+    return b.count >= limit ? Math.max(1, Math.ceil((b.expiresAt - now) / 1000)) : 0;
   }
 
   async reset(key: string) {
-    await this.redis.del(`rl:${key}`);
+    this.buckets.delete(key);
+  }
+
+  clear() {
+    this.buckets.clear();
   }
 }
 
 export interface RateLimitOptions {
   limit: number;
   windowSec: number;
-  /** ip: per client address; user: per signed-in user (falls back to ip). */
   by?: 'ip' | 'user';
 }
 
@@ -60,7 +81,6 @@ export class RateLimitGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const opts =
       this.reflector.getAllAndOverride(RateLimit, [ctx.getHandler(), ctx.getClass()]) ??
-      // Default for every authenticated route: generous, but stops scripted scraping.
       ({ limit: 600, windowSec: 60, by: 'user' } satisfies RateLimitOptions);
     const req = ctx.switchToHttp().getRequest<RequestWithUser>();
     const who = opts.by === 'user' && req.user ? `u:${req.user.id}` : `ip:${req.ip}`;

@@ -1,10 +1,8 @@
 import { Controller, Get, Header, Inject, Module, ServiceUnavailableException } from '@nestjs/common';
-import type { Redis } from 'ioredis';
 import { sql } from 'kysely';
 import { AuthModule } from './auth/auth.module.js';
 import { Public } from './auth/decorators.js';
 import { CoreModule } from './common/core.module.js';
-import { REDIS } from './common/tokens.js';
 import { ENV, type Env } from './config/env.js';
 import { KYSELY, type DB } from './db/db.js';
 import { IngestModule } from './ingest/ingest.module.js';
@@ -14,18 +12,17 @@ import { UsersModule } from './users/users.controller.js';
 
 @Controller('health')
 class HealthController {
-  constructor(
-    @Inject(KYSELY) private readonly db: DB,
-    @Inject(REDIS) private readonly redis: Redis,
-  ) {}
+  constructor(@Inject(KYSELY) private readonly db: DB) {}
 
   @Public()
   @Get()
   async check() {
-    const [db, redis] = await Promise.allSettled([sql`select 1`.execute(this.db), this.redis.ping()]);
-    const status = { database: db.status === 'fulfilled', redis: redis.status === 'fulfilled' };
-    if (!status.database || !status.redis) throw new ServiceUnavailableException(status);
-    return { ok: true, ...status };
+    try {
+      await sql`select 1`.execute(this.db);
+      return { ok: true, database: true };
+    } catch {
+      throw new ServiceUnavailableException({ database: false });
+    }
   }
 }
 

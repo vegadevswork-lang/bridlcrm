@@ -2,7 +2,7 @@
 
 Minimal backend for the Bridl360 CRM. Receives website leads from `bridl`, deduplicates by phone into one unified `leads` table, and serves the CRM frontend.
 
-**Stack:** Node.js 22+, TypeScript, NestJS 12, PostgreSQL 17, Redis 7.4 (rate limiting), Kysely, Zod, and Vitest.
+**Stack:** Node.js 22+, TypeScript, NestJS 12, PostgreSQL 17, Kysely, Zod, and Vitest.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ Requires Node 22+ and Docker.
 
 ```bash
 cd bridl360-crm-api
-docker compose up -d          # Postgres + Redis on 127.0.0.1
+docker compose up -d          # Postgres on 127.0.0.1:5432
 cp .env.example .env          # set JWT_SECRET (>=32 chars) and WEBSITE_FORM_KEY (>=16 chars)
 npm install
 npm run migrate               # applies db/migrations/0001_init.sql
@@ -30,7 +30,7 @@ npm run dev                   # builds & starts API on http://127.0.0.1:4000
 | `npm run migrate` | Apply migrations |
 | `npm run seed` | Seed the 4 real Bridl360 projects |
 | `npm run create-admin` | Create or update an admin account |
-| `npm run db:reset -- --yes` | Dev only: reset database schema & flush Redis |
+| `npm run db:reset -- --yes` | Dev only: reset database schema |
 | `npm test` | Run unit & end-to-end tests against `bridl360_test` |
 
 ## API Endpoints

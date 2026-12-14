@@ -1,21 +1,14 @@
 import { Global, Inject, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
-import { Redis } from 'ioredis';
 import { ENV, loadEnv, type Env } from '../config/env.js';
 import { createDb, KYSELY, type DB } from '../db/db.js';
 import { RateLimiter } from './rate-limit.js';
-import { REDIS } from './tokens.js';
-
-export { REDIS };
 
 @Injectable()
 class ConnectionCloser implements OnApplicationShutdown {
-  constructor(
-    @Inject(KYSELY) private readonly db: DB,
-    @Inject(REDIS) private readonly redis: Redis,
-  ) {}
+  constructor(@Inject(KYSELY) private readonly db: DB) {}
 
   async onApplicationShutdown() {
-    await Promise.allSettled([this.db.destroy(), this.redis.quit()]);
+    await this.db.destroy();
   }
 }
 
@@ -29,14 +22,9 @@ class ConnectionCloser implements OnApplicationShutdown {
       inject: [ENV],
       useFactory: (env: Env) => createDb(env.DATABASE_URL, env.DATABASE_POOL_MAX),
     },
-    {
-      provide: REDIS,
-      inject: [ENV],
-      useFactory: (env: Env) => new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3, enableAutoPipelining: true }),
-    },
     RateLimiter,
     ConnectionCloser,
   ],
-  exports: [ENV, KYSELY, REDIS, RateLimiter],
+  exports: [ENV, KYSELY, RateLimiter],
 })
 export class CoreModule {}

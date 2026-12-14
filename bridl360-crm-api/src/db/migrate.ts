@@ -3,13 +3,14 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { loadEnv } from '../config/env.js';
+import { pgClientConfig } from './db.js';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, import.meta.dirname.includes(`${path.sep}dist${path.sep}`) ? '../../..' : '../..');
 const MIGRATIONS_DIR = path.join(PROJECT_ROOT, 'db/migrations');
 
 /** Applies db/migrations/*.sql in name order inside an advisory lock. */
 export async function migrate(connectionString: string, log: (m: string) => void = console.log): Promise<string[]> {
-  const client = new pg.Client({ connectionString });
+  const client = new pg.Client(pgClientConfig(connectionString));
   await client.connect();
   const applied: string[] = [];
   try {

@@ -18,9 +18,9 @@ describe('hosting', () => {
     expect(res.body).toBe(`window.B360 = ${JSON.stringify({ siteKey: SITE_KEY })};\n`);
   });
 
-  it('checks /health for database and redis', async () => {
+  it('checks /health for database', async () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ok: true, database: true, redis: true });
+    expect(res.json()).toEqual({ ok: true, database: true });
   });
 });
