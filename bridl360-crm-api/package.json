@@ -1,0 +1,47 @@
+{
+  "name": "bridl360-crm-api",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Bridl360 CRM backend: website lead intake, unified leads, properties, auth",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --enable-source-maps dist/src/main.js",
+    "dev": "npm run build && node --enable-source-maps dist/src/main.js",
+    "migrate": "npm run build && node dist/src/db/migrate.js",
+    "seed": "npm run build && node dist/scripts/seed.js",
+    "create-admin": "npm run build && node dist/scripts/create-admin.js",
+    "db:reset": "npm run build && node dist/scripts/reset-db.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-node": "^12.6.3",
+    "@node-rs/argon2": "^2.2.2",
+    "cookie-parser": "^1.4.7",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.1.1",
+    "jose": "^6.2.19",
+    "kysely": "^0.29.9",
+    "libphonenumber-js": "^1.13.18",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.6.3",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}
